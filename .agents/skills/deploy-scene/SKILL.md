@@ -51,7 +51,7 @@ Before deploying, verify:
    npx @gltf-transform/cli inspect assets/Models/big.glb   # Textures table: each embedded map's resolution and bytes
    ```
 
-   Embedded 2048 px texture maps are the usual surprise — two generated GLBs carried 17 MB of them in a 34 MB scene. Resize them to 1024 or less (`npx @gltf-transform/cli resize in.glb out.glb --width 1024 --height 1024`, or in Blender — see **optimize-scene**): the converter downscales to 1024 anyway, and the raw file still counts in full. Estimate code size from a production build, not from the project's `bin/index.js`: the preview's dev build carries an inline source map and no minification, while `deploy` rebuilds with `--production` (minified, no map), typically a fraction of the size.
+   Embedded 2048 px texture maps are the usual surprise — two generated GLBs carried 17 MB of them in a 34 MB scene. Resize them to 1024 or less (`npx @gltf-transform/cli resize in.glb out.glb --width 1024 --height 1024`, or in Blender — see **optimize-scene**): the converter downscales to 1024 anyway, and the raw file still counts in full. Estimate code size from a production build, not from the project's `bin/index.js`: the preview's dev build carries an inline source map and no minification, while the CLI `deploy` rebuilds with `--production` (minified, no map), typically a fraction of the size. The Creator Hub's **Publish** does not rebuild: see *Using Creator Hub* below.
 
 7. **`.dclignore` covers all working files** — Blender/FBX sources, concept art, spreadsheets, markdown docs, etc. must not be uploaded. See the `.dclignore` section below.
 
@@ -75,6 +75,8 @@ Scenes of **50 MiB or more** upload in 32 MiB batches (`@dcl/sdk-commands` 7.31.
 2. Pick **Publish to LAND**, then the parcel: only LAND the wallet can deploy to is listed, and the scene deploys there, not to the parcels still in `scene.json`.
 3. Check the Deploy step's `Total Size {size} / {limit}` (15 MiB per parcel; over it, Publish is disabled) and any **"Your scene will lose its Places listing"** warning, then **Publish** and sign with the wallet. Progress and **Cancel** need `@dcl/sdk` 7.31.0+.
 
+**Build for production before publishing from the Hub.** **Publish** uploads `bin/index.js` as it finds it; it does not rebuild with `--production` the way the CLI `deploy` does. Stop the Hub preview first (its dev server rewrites the file on every save), run `npx @dcl/sdk-commands build --production`, and check that `grep -c 'sourceMappingURL=data' bin/index.js` prints `0`. Then publish before starting the preview again. Observed 2026-11: a 12.7 MB dev bundle, about 9 MB of it an inline source map, built to 1.9 MB, and the same World's publish total fell from 96.90 MB to 86.63 MB. The map alone can push a scene past a 36 MB ENS World cap.
+
 Every screen, message, the Places-continuity rule and the **Manage → LANDs** pages: `{baseDir}/references/creator-hub-publish.md`.
 
 **The Hub records each accepted publish in `.editor/project.json`** under `info.deployments`, a map keyed `land:<x,y>` or `world:<name>:<x,y>` whose entries hold `publishedAt`, `deploymentHash`, `parcel` and an optional `worldName` (Creator Hub 0.53.0+). One entry per target — the latest publish to it. Read it to tell a published scene from an unpublished one, or to recover where a scene went; it is editor state, so never hand-write it.
@@ -83,7 +85,7 @@ Every screen, message, the Places-continuity rule and the **Manage → LANDs** p
 
 ### The link to share after publishing
 
-The success panel shows and copies a **web `/jump` link**, which works for players without the desktop client; its **Jump In** button opens the desktop client separately. Use the same forms in anything you write for players:
+The success panel shows and copies a **web `/jump` link**, which works for players without the desktop client; its **Jump In** button opens the desktop client (`decentraland://`), or that same web link when no app on the machine handles `decentraland://`. After a World publish the link, **Jump In** and the next **Republish to <world>** all target the World. Use the same forms in anything you write for players:
 
 | Target | Share link |
 | --- | --- |
@@ -199,6 +201,8 @@ README.md
 src
 ```
 
+The Creator Hub also adds `cursor.config` and `cursorignore` (editor files the scene templates ship) to the scene's `.dclignore` when it creates a scene and before each publish, and clears a leftover *Empty Scene Template* description before publishing.
+
 **Keep it up to date as the project grows.** Whenever working files exist in the project — Blender or other 3D source files, draft models, concept art, PSDs, spreadsheets, markdown notes, reference photos — add them (or their extensions) to `.dclignore` so the deployed scene stays as light as possible. When creating or editing a scene, add these patterns proactively; don't wait for the deploy to fail. Common additions:
 
 ```
@@ -235,9 +239,11 @@ After every publish, the content servers compress all `.gltf`/`.glb` models to a
 - **A conversion running more than a couple of minutes is a failure signal**, not normal queuing — check the status endpoint rather than continuing to wait.
 - **The Jump In button appears as soon as the scene is playable**, once upload and conversion are done.
 - **Before a live event:** publish your final version **at least one hour** in advance, to leave room for anything unexpected. Avoid republishing while waiting — each publish restarts the queue.
-- **Check conversion status** in a browser:
-  - `https://asset-bundle-registry.decentraland.org/entities/status/<pointer>` — replace `<pointer>` with a scene coordinate (e.g. `20,-34`) or the deployment entity ID. Shows per-platform status under `assetBundles` and LOD status under `lods`. For a World, append `?world_name=myname.dcl.eth`.
-  - `https://asset-bundle-registry.decentraland.org/queues/status` — lists all scenes currently queued for conversion, per platform.
+- **Check conversion status** in a browser, on the **abgen** registry. Conversion moved from the Unity converters to the abgen generator, and each one publishes to its own registry.
+  - `https://asset-bundle-registry-abgen.decentraland.org/entities/status/<pointer>`: replace `<pointer>` with a scene coordinate (e.g. `20,-34`) or the deployment entity ID. It shows per-platform status under `assetBundles` and LOD status under `lods`. For a World, append `?world_name=myname.dcl.eth`. Conversion is done when `complete` is `true` and `entityId` is the deployment you just made.
+  - `https://asset-bundle-registry-abgen.decentraland.org/queues/status`: lists every scene currently queued for conversion, per platform.
+  - **Not** `asset-bundle-registry.decentraland.org` (without `-abgen`). That is the older Unity converters' registry, and its status and queue no longer match what players get. Observed 2026-11 on a World deploy: the old registry showed both platforms `pending`, about 1,100th in a 1,600-job queue, while the abgen registry already showed both `complete` with an empty queue.
+  - The two registries number bundle versions in separate series (abgen in the `v1000`s, Unity in the `v40`s), so don't compare versions across them.
 - **`/detectabs` chat command:** in-world, tints models green (converted) or red (not yet converted).
 - **Reloading the scene is not enough** to pick up a new version — reload restarts the scene's code but doesn't fetch newly published content. **Any player who already loaded the scene this session keeps seeing the cached version until they fully close and re-enter Decentraland.** That includes you: after conversion completes, quit and relaunch, then re-enter via jump link or `/goto`.
 
