@@ -2,6 +2,8 @@
 
 A minimal Decentraland SDK7 scene that shows an `AvatarShape` not keeping pace with its jog and run animations.
 
+https://github.com/user-attachments/assets/1c424e6e-4e0b-4ead-9678-ba27072e5368
+
 ## The bug
 
 When an `AvatarShape` is moved by writing its `Transform` position, it does not move fast enough to keep up with the jog or run animation. The avatar's feet and body fall behind the speed the animation implies, so it looks like it is sliding or lagging.
