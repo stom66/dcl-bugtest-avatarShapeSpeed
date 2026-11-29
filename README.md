@@ -6,13 +6,11 @@ A minimal Decentraland SDK7 scene that shows an `AvatarShape` not keeping pace w
 
 When an `AvatarShape` is moved by writing its `Transform` position, it does not move fast enough to keep up with the jog or run animation. The avatar's feet and body fall behind the speed the animation implies, so it looks like it is sliding or lagging.
 
-This is the behavior the scene is built to show. It has not been confirmed in-world yet.
-
 ## What the scene shows
 
-- A single default `AvatarShape` (no wearables, no emotes, yellow skin) with a default 1 m cube on the same entity.
-- A 1 m grid floor, with thicker lines every 2 m, so distance is easy to read.
-- The avatar runs side to side along the x axis, from x = 16 to x = 48, centered on the scene at z = 32.
+- A single default `AvatarShape` with a default 1 m cube on the same entity.
+- A 1 m grid floor, with thicker lines every 2 m.
+- The avatar runs side to side along the x axis.
 - A panel at the bottom of the screen with two parts:
   - **Player** (left): the player's current locomotion state, Idle, Walk, Jog or Run, from the keys held.
   - **Speed** (right): the speed the runner is set to, with buttons for Walk (1.5 m/s), Jog (8 m/s), Run (10 m/s) and Run x2 (20 m/s).
